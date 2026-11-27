@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Blank Character</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f5f7;
+      color: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background-color: #ffffff;
+      border: 1px solid #d1d5db;
+      padding: 24px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+
+    .label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #111827;
+    }
+
+    .code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .preview-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      padding: 0 14px;
+      margin-bottom: 16px;
+      background-color: #f9fafb;
+      border: 1px solid #9ca3af;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .preview-box.active {
+      border-color: #111827;
+      background-color: #ffffff;
+    }
+
+    .char-stage {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .char-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 26px;
+      border: 1px dashed #cbd5e1;
+      overflow: hidden;
+    }
+
+    .preview-box.active .char-slot {
+      border-color: transparent;
+    }
+
+    .char-slot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-color: #2563eb;
+      transform: scaleX(0);
+      transform-origin: left center;
+      opacity: 0;
+    }
+
+    .preview-box.active .char-slot::before {
+      animation: selectSweep 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .caret {
+      width: 1.5px;
+      height: 22px;
+      background-color: #111827;
+      margin-left: 2px;
+      animation: blink 1.1s step-end infinite;
+    }
+
+    .preview-box.active .caret {
+      opacity: 0;
+      animation: none;
+    }
+
+    .preview-status {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #6b7280;
+      user-select: none;
+    }
+
+    .preview-box.active .preview-status {
+      color: #2563eb;
+      font-weight: 600;
+    }
+
+    .copy-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background-color: #111827;
+      border: 1px solid #111827;
+      border-radius: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background-color: #27303f;
+    }
+
+    .copy-btn:active {
+      background-color: #000000;
+    }
+
+    .copy-btn.copied {
+      background-color: #0f5132;
+      border-color: #0f5132;
+    }
+
+    .copy-btn.error {
+      background-color: #991b1b;
+      border-color: #991b1b;
+    }
+
+    @keyframes selectSweep {
+      0% {
+        transform: scaleX(0);
+        opacity: 0.9;
+      }
+      100% {
+        transform: scaleX(1);
+        opacity: 0.85;
+      }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @media (max-width: 400px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 20px 18px;
+      }
+
+      .copy-btn {
+        padding: 15px 14px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-bar">
+      <span class="label">Blank Character</span>
+      <span class="code">U+00A0</span>
+    </div>
+
+    <div id="previewBox" class="preview-box" aria-label="Blank character preview">
+      <div class="char-stage">
+        <span class="char-slot">&nbsp;</span>
+        <span class="caret" aria-hidden="true"></span>
+      </div>
+      <span id="previewStatus" class="preview-status">1 CHAR</span>
+    </div>
+
+    <button id="copyBtn" class="copy-btn" type="button">Copy</button>
+  </div>
+
+  <script>
+    const NBSP = "\u00A0";
+    const copyBtn = document.getElementById("copyBtn");
+    const previewBox = document.getElementById("previewBox");
+    const previewStatus = document.getElementById("previewStatus");
+    let resetTimer = null;
+
+    function triggerFeedback(success) {
+      clearTimeout(resetTimer);
+      copyBtn.classList.remove("copied", "error");
+      previewBox.classList.remove("active");
+
+      void previewBox.offsetWidth;
+
+      if (success) {
+        previewBox.classList.add("active");
+        previewStatus.textContent = "COPIED";
+        copyBtn.textContent = "Copied";
+        copyBtn.classList.add("copied");
+      } else {
+        previewStatus.textContent = "FAILED";
+        copyBtn.textContent = "Copy Failed";
+        copyBtn.classList.add("error");
+      }
+
+      resetTimer = setTimeout(() => {
+        previewBox.classList.remove("active");
+        previewStatus.textContent = "1 CHAR";
+        copyBtn.textContent = "Copy";
+        copyBtn.classList.remove("copied", "error");
+      }, 1800);
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(NBSP);
+          triggerFeedback(true);
+          return;
+        } catch (e) {}
+      }
+
+      triggerFeedback(fallbackCopy(NBSP));
+    });
+  </script>
+</body>
+</html>
